@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Nino
+GenericName=Local voice assistant
+Comment=Talk to an offline assistant and control your Linux desktop
+Exec=nino-assistant
+Icon=nino-assistant
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=Voice;Assistant;Speech;Whisper;Kokoro;
+StartupNotify=true
