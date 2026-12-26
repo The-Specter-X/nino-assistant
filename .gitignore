@@ -1,0 +1,8 @@
+/build/
+/dist/
+*.o
+*.gguf
+*.onnx
+*.wav
+*.deb
+*.AppImage
