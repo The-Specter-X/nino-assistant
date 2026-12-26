@@ -6,8 +6,8 @@ dir=build/package
 appdir=build/AppDir
 runtime=build/cache/runtime-x86_64
 digest=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
-if ! echo "$digest  $runtime" | sha256sum --check --status; then
-    curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' \
+if [ ! -f "$runtime" ] || ! echo "$digest  $runtime" | sha256sum --check --status; then
+    curl -fsSL --retry 6 --retry-delay 2 --proto '=https' --proto-redir '=https' \
         https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o "$runtime"
     echo "$digest  $runtime" | sha256sum --check
 fi
@@ -19,7 +19,7 @@ cp -a build/lib "$dir/usr/lib/nino-assistant/"
 ln -s ../lib/nino-assistant/nino-assistant "$dir/usr/bin/nino-assistant"
 install -Dm644 packaging/nino-assistant.desktop "$dir/usr/share/applications/nino-assistant.desktop"
 install -Dm644 packaging/nino-assistant.svg "$dir/usr/share/icons/hicolor/scalable/apps/nino-assistant.svg"
-cp README.md THIRD_PARTY.md build/*-LICENSE "$dir/usr/share/doc/nino-assistant/"
+cp README.md THIRD_PARTY.md build/llama-LICENSE packaging/licenses/*-LICENSE "$dir/usr/share/doc/nino-assistant/"
 cp THIRD_PARTY.md "$dir/usr/share/doc/nino-assistant/copyright"
 cp -a "$dir" "$appdir"
 mkdir "$dir/DEBIAN"

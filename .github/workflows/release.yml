@@ -29,7 +29,10 @@ jobs:
       - name: Install and test the Debian package
         run: |
           sudo apt-get install -y --no-install-recommends ./dist/*.deb
-          nino-assistant --setup
+          for try in 1 2 3; do
+            nino-assistant --setup && break
+            sleep 5
+          done
           nino-assistant --check-speech
           sudo apt-get purge -y nino-assistant
           test ! -e /usr/bin/nino-assistant

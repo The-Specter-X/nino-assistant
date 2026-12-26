@@ -4,8 +4,21 @@ mkdir -p build/include build/lib build/cache
 cd build
 fetch() {
     dest=$1 digest=$2 url=$3
-    if ! echo "$digest  $dest" | sha256sum --check --status; then
-        curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' "$url" -sS -o "$dest.part"
+    if [ ! -f "$dest" ] || ! echo "$digest  $dest" | sha256sum --check --status; then
+        if ! curl -fsSL --retry 5 --retry-delay 2 --proto '=https' --proto-redir '=https' "$url" -o "$dest.part"; then
+            case "$url" in
+                https://raw.githubusercontent.com/*)
+                    relative=${url#https://raw.githubusercontent.com/}
+                    project=$(echo "$relative" | cut -d/ -f1-2)
+                    tag=$(echo "$relative" | cut -d/ -f3)
+                    file=$(echo "$relative" | cut -d/ -f4-)
+                    curl -fsSL --retry 5 --retry-delay 2 --proto '=https' --proto-redir '=https' \
+                        -H 'Accept: application/vnd.github.raw+json' \
+                        "https://api.github.com/repos/$project/contents/$file?ref=$tag" -o "$dest.part"
+                    ;;
+                *) exit 1 ;;
+            esac
+        fi
         echo "$digest  $dest.part" | sha256sum -c
         mv "$dest.part" "$dest"
     fi
@@ -28,9 +41,6 @@ fetch cache/llama.tar.gz 3aacac48c85a45077219cf5ec8b9b43535c8b0e9257c6d3fb2aa1c5
     https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-ubuntu-vulkan-x64.tar.gz
 fetch cache/sherpa.tar.bz2 aa6c181dc00285bb56ad0c9d7dcce77e536d44e265f96cb87da29cc8761ab242 \
     https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-lib.tar.bz2
-fetch sherpa-onnx-LICENSE cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 "$sherpa/LICENSE"
-fetch onnxruntime-LICENSE 2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c https://raw.githubusercontent.com/microsoft/onnxruntime/main/LICENSE
-fetch appimage-LICENSE aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1 https://raw.githubusercontent.com/AppImage/type2-runtime/fedfad51acc2860b2916a1eef32ba4a500ff31ef/LICENSE
 mkdir -p llama sherpa
 tar xzf cache/llama.tar.gz --strip-components=1 -C llama
 tar xjf cache/sherpa.tar.bz2 --strip-components=1 -C sherpa
