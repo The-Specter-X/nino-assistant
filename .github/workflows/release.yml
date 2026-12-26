@@ -2,7 +2,7 @@ name: Build and publish Nino
 on:
   push:
     branches: [main]
-    paths: [VERSION]
+    paths: [VERSION, '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install build tools
@@ -26,15 +26,24 @@ jobs:
           make check
           make package
           make check-packages
-      - name: Test real speech models
+      - name: Install and test the Debian package
         run: |
-          build/nino-assistant --setup
-          build/nino-assistant --check-speech
+          sudo apt-get install -y --no-install-recommends ./dist/*.deb
+          nino-assistant --setup
+          nino-assistant --check-speech
+          sudo apt-get purge -y nino-assistant
+          test ! -e /usr/bin/nino-assistant
+      - name: Test speech in the AppImage
+        run: APPIMAGE_EXTRACT_AND_RUN=1 ./dist/*.AppImage --check-speech
       - name: Publish versioned binaries
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(cat VERSION)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Version $tag already published."
+            exit 0
+          fi
           gh release create "$tag" --target "$GITHUB_SHA" --title "Nino $tag" \
             --notes-file packaging/release.md dist/*.deb dist/*.AppImage dist/SHA256SUMS
